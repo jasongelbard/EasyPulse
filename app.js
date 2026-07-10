@@ -3376,6 +3376,15 @@ const NOTIF_GROSSES_VENTES = HISTORIQUE_VENDUS
     .filter(v => v.statut === "VENDU" && v.venduLe && v.prixVente >= SEUIL_GROSSE_VENTE)
     .sort((a, b) => (parseFRDateTime(b.venduLe) || 0) - (parseFRDateTime(a.venduLe) || 0))
     .slice(0, 8);
+// Ajouté 10/07 (demande manager : "parle pas que des ventes, parle des vieux stock, retour, etc.") : les
+// retours dont la dernière transaction connue est un retour, mais qui ne sont pas confirmés physiquement de
+// retour en rayon (statut RETOURNE_AVERIFIER, même liste que le badge "⚪ RETOUR NON CONFIRMÉ" de la Caisse
+// rapide). Pas de date de retour dans nos données (contrairement à venduLe pour les ventes), donc impossible
+// d'annoncer "nouveau depuis hier" sans l'inventer : présentés comme une liste d'action permanente ("encore à
+// vérifier physiquement"), pas comme un évènement du jour.
+const NOTIF_RETOURS_A_VERIFIER = HISTORIQUE_VENDUS
+    .filter(v => v.statut === "RETOURNE_AVERIFIER")
+    .slice(0, 8);
 // NOTIF_QUOTIDIEN : rempli chaque matin par la tâche planifiée. rienASignaler=true + changements=[] tant
 // qu'aucune exécution n'a encore eu lieu (état initial honnête, pas une fabrication de "tout va bien").
 let NOTIF_QUOTIDIEN = {
@@ -4633,24 +4642,51 @@ function App() {
     // silence. Idem pour l'actualité téléphonie (NOTIF_ACTUALITE_TELEPHONIE) : ça vient d'une recherche web,
     // pas de nos données, donc uniquement alimentable par la tâche planifiée.
     const [notifOpen, setNotifOpen] = useState(false);
-    // Liste unifiée pour la cloche : 4 sources fusionnées, chacune taguée par catégorie. Ordre : changements de
-    // statut rayon et annonces Leboncoin (actionnables) d'abord, puis actualité secteur, puis grosses ventes
-    // (informatif) — et si tout ça est vide ET que la tâche planifiée a déjà tourné au moins une fois, une
-    // entrée neutre confirmant qu'il n'y a rien de spécial (jamais un silence total après la 1ère exécution).
+    // Refait 10/07 (retour manager : "je veux un vrai résumé, tu cliques dessus ça donne le détail" +
+    // "quand je clique sur une notification et qu'il en reste... 9 ça vient 8") : chaque notification a
+    // maintenant un statut lu/non lu individuel. Un clic marque CETTE notification comme lue (elle sort du
+    // compte du badge, un par un) ET déplie un résumé détaillé juste en dessous, sans quitter la cloche.
+    // notifLus : objet {clé de la notification: true}, réinitialisé à chaque nouveau chargement de page (donc
+    // chaque matin, avec les nouvelles notifications du jour, tout redevient non lu).
+    const [notifLus, setNotifLus] = useState({});
+    const [notifDeplie, setNotifDeplie] = useState(null); // clé de la notification actuellement dépliée, ou null
+    // Onglet vers lequel renvoie le lien "Voir dans l'onglet" à l'intérieur du résumé déplié. Pas d'entrée pour
+    // "actu" (pas d'onglet dédié à l'actualité téléphonie, le lien externe déjà présent EST la source) ni pour
+    // "ok" (le message "rien de spécial" n'a rien de plus à montrer).
+    const NOTIF_TAB_TARGET = { rayon: "rayon", vente: "historique", lbc: "priorites", retour: "historique" };
+    const NOTIF_TAB_LABEL = { rayon: "Durée en rayon", vente: "Historique", lbc: "Achats prioritaires", retour: "Historique" };
+    // Liste unifiée pour la cloche : 5 sources fusionnées (rayon, Leboncoin, actualité, ventes, retours),
+    // chacune taguée par catégorie, avec un champ "resume" = le vrai résumé détaillé affiché au clic (en plus
+    // du "detail" court déjà visible sans cliquer). Ordre : changements de statut rayon et annonces Leboncoin
+    // (actionnables) d'abord, puis actualité secteur, puis ventes et retours (informatif) — et si tout ça est
+    // vide ET que la tâche planifiée a déjà tourné au moins une fois, une entrée neutre confirmant qu'il n'y a
+    // rien de spécial (jamais un silence total après la 1ère exécution).
     const notifications = [
         ...NOTIF_QUOTIDIEN.changements.map(n => ({ cat: "rayon", key: `rayon-${n.gc}`, icon: n.apres === "VIEUX" ? "🔴" : n.apres === "BAISSE" ? "🟡" : "🔵",
-            titre: `${n.ref}`, detail: `Passé en ${n.label} (${n.jours}j en rayon)` })),
+            titre: `${n.ref}`, detail: `Passé en ${n.label} (${n.jours}j en rayon)`,
+            resume: `${n.ref}${n.brand ? ` (${n.brand})` : ""} vient de passer du statut "${n.avant}" au statut "${n.apres}" (${n.label}), après ${n.jours} jours en rayon. `
+                + (n.apres === "VIEUX" ? "C'est le palier le plus avancé (≥60 jours) : à considérer en priorité pour une baisse de prix ou un déstockage."
+                    : n.apres === "BAISSE" ? "Seuil des 30 jours franchi : une baisse de prix commence à se justifier."
+                        : "Seuil des 15 jours franchi : à surveiller, pas encore urgent.") })),
         ...LBC_DEALS.map((d, i) => ({ cat: "lbc", key: `lbc-${i}`, icon: "🔗",
-            titre: `${d.brand} ${d.modele}`, detail: `${d.prix}€ · ${d.etat} · ${d.ville} · marge indicative ${d.margeIndicative > 0 ? "+" : ""}${d.margeIndicative}€`, url: d.url })),
+            titre: `${d.brand} ${d.modele}`, detail: `${d.prix}€ · ${d.etat} · ${d.ville} · marge indicative ${d.margeIndicative > 0 ? "+" : ""}${d.margeIndicative}€`, url: d.url,
+            resume: `Annonce repérée le ${d.date} : ${d.brand} ${d.modele}, ${d.prix}€, état "${d.etat}", à ${d.ville}. Marge indicative estimée à ${d.margeIndicative > 0 ? "+" : ""}${d.margeIndicative}€ par rapport à notre prix cible/moyen (${d.categorie === "gamme" ? "référence de la gamme manquante" : "un de nos modèles à forte rotation"}). Cette marge est une estimation basée sur l'état déclaré par le vendeur, jamais vérifié physiquement — à confirmer avant tout achat.` })),
         ...NOTIF_ACTUALITE_TELEPHONIE.map((a, i) => ({ cat: "actu", key: `actu-${i}`, icon: "📰",
-            titre: a.titre, detail: a.resume, url: a.url })),
+            titre: a.titre, detail: a.resume, url: a.url,
+            resume: `${a.resume} (repéré le ${a.date} par recherche web automatique)` })),
         ...NOTIF_GROSSES_VENTES.map(v => ({ cat: "vente", key: `vente-${v.gc}`, icon: "💰",
-            titre: `Grosse vente : ${v.ref}`, detail: `${v.prixVente}€ vendu le ${v.venduLe.split(" ")[0]} (marge +${v.marge}€)` })),
+            titre: `Grosse vente : ${v.ref}`, detail: `${v.prixVente}€ vendu le ${v.venduLe.split(" ")[0]} (marge +${v.marge}€)`,
+            resume: `${v.ref} vendu le ${v.venduLe} pour ${v.prixVente}€, marge de +${v.marge}€.` })),
+        ...NOTIF_RETOURS_A_VERIFIER.map(r => ({ cat: "retour", key: `retour-${r.gc}`, icon: "⚪",
+            titre: `Retour à vérifier : ${r.ref}`, detail: `Acheté le ${r.dateAchat}${r.nRetoursHistorique > 1 ? ` · ${r.nRetoursHistorique} retours historique sur cette référence` : ""}`,
+            resume: `${r.ref}${r.brand ? ` (${r.brand})` : ""} : la dernière transaction connue sur cet article est un retour client, mais il n'est pas confirmé physiquement de retour en rayon (absent de la dernière photo de stock). À vérifier physiquement : soit il est bien de retour en rayon (à remettre en vente), soit il faut clarifier ce qu'il est devenu.` })),
     ];
-    if (NOTIF_QUOTIDIEN.date && NOTIF_QUOTIDIEN.rienASignaler && LBC_DEALS.length === 0 && NOTIF_ACTUALITE_TELEPHONIE.length === 0) {
+    if (NOTIF_QUOTIDIEN.date && NOTIF_QUOTIDIEN.rienASignaler && LBC_DEALS.length === 0 && NOTIF_ACTUALITE_TELEPHONIE.length === 0 && NOTIF_RETOURS_A_VERIFIER.length === 0) {
         notifications.unshift({ cat: "ok", key: "rien-de-special", icon: "✅",
-            titre: "Rien de spécial aujourd'hui", detail: `Vérifié automatiquement le ${NOTIF_QUOTIDIEN.date} — aucun changement de statut rayon, aucune nouvelle annonce Leboncoin ni actualité notable` });
+            titre: "Rien de spécial aujourd'hui", detail: `Vérifié automatiquement le ${NOTIF_QUOTIDIEN.date} — aucun changement de statut rayon, aucune nouvelle annonce Leboncoin, aucune actualité notable, aucun retour en attente`,
+            resume: `Vérification automatique du ${NOTIF_QUOTIDIEN.date} : aucun changement de statut durée en rayon, aucune nouvelle annonce Leboncoin retenue, aucune actualité téléphonie notable, aucun retour en attente de vérification. Rien à faire aujourd'hui de ce côté.` });
     }
+    const notifNonLues = notifications.filter(n => !notifLus[n.key]).length;
     // Tri par colonne (ajouté 01/07) — un état par tableau, chacun avec un tri par défaut qui reproduit
     // l'ordre déjà en place avant cet ajout (rien ne change tant qu'on ne clique pas sur un en-tête).
     const [sortStock, setSortStock] = useState({ key: null, dir: "asc" });
@@ -4905,21 +4941,49 @@ function App() {
                 React.createElement("div", { style: { position: "relative" } },
                     React.createElement("button", { onClick: () => setNotifOpen(o => !o), title: "Notifications", style: { position: "relative", background: notifOpen ? "rgba(255,255,255,0.32)" : "rgba(255,255,255,0.15)", color: WHITE, border: "1px solid rgba(255,255,255,0.35)", borderRadius: "50%", width: 38, height: 38, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, cursor: "pointer" } },
                         "\uD83D\uDD14",
-                        notifications.length > 0 && React.createElement("span", { style: { position: "absolute", top: -3, right: -3, background: "#FFFFFF", color: RED, borderRadius: 20, minWidth: 17, height: 17, fontSize: 10, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 3px", boxShadow: "0 1px 4px rgba(0,0,0,0.3)" } }, notifications.length)),
+                        notifNonLues > 0 && React.createElement("span", { style: { position: "absolute", top: -3, right: -3, background: "#FFFFFF", color: RED, borderRadius: 20, minWidth: 17, height: 17, fontSize: 10, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 3px", boxShadow: "0 1px 4px rgba(0,0,0,0.3)" } }, notifNonLues)),
                     notifOpen && React.createElement("div", { style: { position: "absolute", top: 46, right: 0, width: 360, maxHeight: 460, overflowY: "auto", background: WHITE, borderRadius: 14, boxShadow: "0 10px 40px rgba(0,0,0,0.25)", zIndex: 200, color: "#1A1A1A" } },
-                        React.createElement("div", { style: { padding: "14px 16px", borderBottom: "1px solid #F0F0F0", fontWeight: 800, fontSize: 13, display: "flex", justifyContent: "space-between", alignItems: "center" } },
-                            React.createElement("span", null, "\uD83D\uDD14 Notifications"),
-                            React.createElement("button", { onClick: () => setNotifOpen(false), style: { background: "none", border: "none", color: "#aaa", fontSize: 16, cursor: "pointer", padding: 0 } }, "\u2715")),
+                        React.createElement("div", { style: { padding: "14px 16px", borderBottom: "1px solid #F0F0F0", fontWeight: 800, fontSize: 13, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 } },
+                            React.createElement("span", null,
+                                "\uD83D\uDD14 Notifications",
+                                notifNonLues > 0 ? ` (${notifNonLues} non lue${notifNonLues > 1 ? "s" : ""})` : ""),
+                            React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12 } },
+                                notifNonLues > 0 && React.createElement("button", { onClick: () => setNotifLus(l => { const next = { ...l }; notifications.forEach(n => { next[n.key] = true; }); return next; }), style: { background: "none", border: "none", color: RED, fontWeight: 700, fontSize: 10.5, cursor: "pointer", padding: 0, whiteSpace: "nowrap" } }, "Tout marquer comme lu"),
+                                React.createElement("button", { onClick: () => setNotifOpen(false), style: { background: "none", border: "none", color: "#aaa", fontSize: 16, cursor: "pointer", padding: 0 } }, "\u2715"))),
                         notifications.length === 0 && React.createElement("div", { style: { padding: "30px 16px", textAlign: "center", color: "#ccc", fontSize: 12 } },
                             React.createElement("div", { style: { fontSize: 26, marginBottom: 6 } }, "\uD83D\uDCED"),
                             "Aucune notification pour l'instant.",
                             NOTIF_QUOTIDIEN.date == null && React.createElement("div", { style: { marginTop: 6, fontSize: 11 } }, "1\u00E8re v\u00E9rification automatique pr\u00E9vue demain matin 8h30 (Leboncoin, statuts rayon, actualit\u00E9).")),
-                        React.createElement("div", { style: { display: "flex", flexDirection: "column" } }, notifications.map(n => React.createElement("div", { key: n.key, style: { padding: "11px 16px", borderBottom: "1px solid #F5F5F5", display: "flex", gap: 10, alignItems: "flex-start" } },
-                            React.createElement("span", { style: { fontSize: 16, flexShrink: 0 } }, n.icon),
-                            React.createElement("div", { style: { minWidth: 0 } },
-                                React.createElement("div", { style: { fontWeight: 700, fontSize: 12, overflowWrap: "break-word" } }, n.titre),
-                                React.createElement("div", { style: { fontSize: 11, color: "#888", marginTop: 2 } }, n.detail),
-                                n.url && React.createElement("a", { href: n.url, target: "_blank", rel: "noreferrer", style: { fontSize: 11, color: RED, fontWeight: 700, display: "inline-block", marginTop: 4 } }, "Voir l'annonce \u2192"))))),
+                        (() => {
+                            const lbcNotifs = notifications.filter(n => n.cat === "lbc");
+                            const toutesVues = lbcNotifs.length > 0 && lbcNotifs.every(n => notifLus[n.key]);
+                            return toutesVues && React.createElement("div", { style: { padding: "9px 16px", background: "#ECFDF5", color: "#059669", fontSize: 11, fontWeight: 700, borderBottom: "1px solid #F0F0F0" } },
+                                "\u2705 Toutes les annonces Leboncoin du jour ont \u00E9t\u00E9 vues (",
+                                lbcNotifs.length,
+                                ")");
+                        })(),
+                        React.createElement("div", { style: { display: "flex", flexDirection: "column" } }, notifications.map(n => {
+                            const lue = !!notifLus[n.key];
+                            const ouverte = notifDeplie === n.key;
+                            const cible = NOTIF_TAB_TARGET[n.cat];
+                            return React.createElement("div", { key: n.key, onClick: () => { setNotifLus(l => l[n.key] ? l : { ...l, [n.key]: true }); setNotifDeplie(k => k === n.key ? null : n.key); }, className: "ec-clickable", style: { padding: "11px 16px", borderBottom: "1px solid #F5F5F5", display: "flex", gap: 10, alignItems: "flex-start", cursor: "pointer", opacity: lue && !ouverte ? 0.6 : 1, background: ouverte ? "#FAFAFA" : "transparent" } },
+                                React.createElement("span", { style: { fontSize: 16, flexShrink: 0 } }, n.icon),
+                                React.createElement("div", { style: { minWidth: 0, flex: 1 } },
+                                    React.createElement("div", { style: { fontWeight: 700, fontSize: 12, overflowWrap: "break-word" } }, n.titre),
+                                    React.createElement("div", { style: { fontSize: 11, color: "#888", marginTop: 2 } }, n.detail),
+                                    ouverte && React.createElement("div", { style: { marginTop: 7, paddingTop: 7, borderTop: "1px dashed #E5E7EB", fontSize: 11, color: "#555", lineHeight: 1.5 } },
+                                        n.resume,
+                                        n.url && React.createElement("div", null,
+                                            React.createElement("a", { href: n.url, target: "_blank", rel: "noreferrer", onClick: e => e.stopPropagation(), style: { fontSize: 11, color: RED, fontWeight: 700, display: "inline-block", marginTop: 6 } }, "Voir l'annonce \u2192")),
+                                        cible && React.createElement("div", null,
+                                            React.createElement("button", { onClick: e => { e.stopPropagation(); setTab(cible); setNotifOpen(false); }, style: { background: "none", border: "none", color: RED, fontWeight: 700, fontSize: 11, cursor: "pointer", padding: 0, marginTop: 6 } },
+                                                "Voir dans ",
+                                                NOTIF_TAB_LABEL[cible],
+                                                " \u2192"))),
+                                    !ouverte && React.createElement("div", { style: { fontSize: 10.5, color: "#bbb", fontWeight: 700, marginTop: 4 } },
+                                        lue ? "Relire le résumé" : "Voir le résumé",
+                                        " \u2192")));
+                        })),
                         React.createElement("div", { style: { padding: "9px 16px", fontSize: 10, color: "#ccc", borderTop: "1px solid #F0F0F0" } },
                             "Ventes \u2265 ",
                             SEUIL_GROSSE_VENTE,
@@ -7144,19 +7208,13 @@ function App() {
                                 React.createElement(Pagination, { page: sPageClamped, setPage: setFournStockPage, total: stockFiltered.length }))));
                 })(),
                 React.createElement("div", { style: { textAlign: "center", fontSize: 10.5, color: "#bbb", marginTop: 22, paddingTop: 14, borderTop: "1px solid #E5E7EB" } },
-                    React.createElement("div", null, tab === "fournisseurs" ? `Dernière mise à jour Fournisseurs : ${DERNIERE_MAJ_FOURNISSEURS}` : `Dernière mise à jour : ${DERNIERE_MAJ_APP}`),
+                    React.createElement("div", null, tab === "fournisseurs" ? `Dernière mise à jour Fournisseurs : ${DERNIERE_MAJ_FOURNISSEURS}` : tab === "priorites" ? `Dernière mise à jour : ${LBC_DERNIERE_MAJ ? LBC_DERNIERE_MAJ.split(" ")[0] : DERNIERE_MAJ_APP}` : `Dernière mise à jour : ${DERNIERE_MAJ_APP}`),
                     React.createElement("div", { style: { marginTop: 3 } },
                         "\u00A9 ",
                         new Date().getFullYear(),
                         " Gelbard Jason"))))));
 }
 
-// ── Chargement des données du jour (notifications / Leboncoin / actualité) ──
-// Ces données changent chaque matin (tâche planifiée côté EasyCash). Elles sont
-// stockées dans data.json, à côté de ce fichier, et rechargées à chaque visite.
-// Si data.json est absent ou inaccessible (ex: ouverture du fichier en local sans
-// serveur), l'application démarre simplement avec des notifications vides plutôt
-// que de planter : rien n'est jamais inventé.
 async function ecBootstrap() {
   try {
     const res = await fetch("./data.json", { cache: "no-store" });
@@ -7167,9 +7225,7 @@ async function ecBootstrap() {
       if (d && Array.isArray(d.lbcDeals)) LBC_DEALS = d.lbcDeals;
       if (d && Array.isArray(d.actuTelephonie)) NOTIF_ACTUALITE_TELEPHONIE = d.actuTelephonie;
     }
-  } catch (e) {
-    // pas de data.json ou réseau indisponible : on garde les valeurs par défaut (vides)
-  }
+  } catch (e) {}
   const __root = ReactDOM.createRoot(document.getElementById("root"));
   __root.render(React.createElement(App, null));
 }
