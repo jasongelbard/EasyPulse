@@ -14,13 +14,20 @@ const BRAND_C = { APPLE: "#1D1D1F", SAMSUNG: "#1428A0", XIAOMI: "#FF6900", OPPO:
 const CHART_COLORS = ["#E8001C", "#1428A0", "#FF6900", "#4285F4", "#5C2D91", "#CF0A2C", "#C8102E", "#1C1C1C", "#888888"];
 // Date de la dernière modification apportée au code/à l'affichage de l'application (à mettre à jour manuellement
 // à chaque changement, sur le même principe que les dates ajoutées en commentaire ailleurs dans ce fichier).
-// Affichée en pied de page de TOUS les onglets sauf Fournisseurs (demande manager 10/07), ce n'est pas la
-// date des données (cf. sections Ventes/Stock pour ça).
+// Affichée en pied de page de TOUS les onglets sauf Fournisseurs et Achats prioritaires (qui ont chacun leur
+// propre date, cf. DERNIERE_MAJ_FOURNISSEURS et DERNIERE_MAJ_PRIORITES ci-dessous), ce n'est pas la date des
+// données (cf. sections Ventes/Stock pour ça).
 const DERNIERE_MAJ_APP = "08/07/2026";
 // Date de la dernière mise à jour spécifique à l'onglet Fournisseurs (ciblage stock 3 fournisseurs, etc.),
 // distincte de DERNIERE_MAJ_APP ci-dessus (demande manager 10/07 : "pour fournisseurs la date de la dernière
 // maj que tu as fais"). À mettre à jour manuellement à chaque changement touchant spécifiquement cet onglet.
 const DERNIERE_MAJ_FOURNISSEURS = "10/07/2026";
+// Date de repli pour l'onglet Achats prioritaires (demande manager 10/07 : "le 10 doit être affiché sur achats
+// prioritaires, et le reste au 08 de la dernière actualisation"), utilisée UNIQUEMENT tant que LBC_DERNIERE_MAJ
+// vaut null (aucun scan Leboncoin réel encore déployé sur le site en ligne). Dès que le scan automatique aura
+// tourné avec de vraies données, LBC_DERNIERE_MAJ prend le relais et cette constante n'est plus affichée.
+// À mettre à jour manuellement à chaque changement touchant spécifiquement cet onglet, comme pour Fournisseurs.
+const DERNIERE_MAJ_PRIORITES = "10/07/2026";
 // ── STOCK RÉEL — 124 articles (08/07/2026) · scores rentabilité · durées en rayon
 // ⚠️ 02/07 : rebuild complet à partir des vrais exports EasyCash (Liste_des_produits_en_stock,
 // Liste_des_produits_vendus, Liste_des_retours, Recapitulatif — période 10/12/2025 → 01/07/2026).
@@ -4943,15 +4950,25 @@ function App() {
                         "\uD83D\uDD14",
                         notifNonLues > 0 && React.createElement("span", { style: { position: "absolute", top: -3, right: -3, background: "#FFFFFF", color: RED, borderRadius: 20, minWidth: 17, height: 17, fontSize: 10, fontWeight: 900, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 3px", boxShadow: "0 1px 4px rgba(0,0,0,0.3)" } }, notifNonLues)),
                     notifOpen && React.createElement("div", { style: { position: "absolute", top: 46, right: 0, width: 360, maxHeight: 460, overflowY: "auto", background: WHITE, borderRadius: 14, boxShadow: "0 10px 40px rgba(0,0,0,0.25)", zIndex: 200, color: "#1A1A1A" } },
-                        React.createElement("div", { style: { padding: "14px 16px", borderBottom: "1px solid #F0F0F0", fontWeight: 800, fontSize: 13, display: "flex", justifyContent: "space-between", alignItems: "center" } },
+                        React.createElement("div", { style: { padding: "14px 16px", borderBottom: "1px solid #F0F0F0", fontWeight: 800, fontSize: 13, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 } },
                             React.createElement("span", null,
                                 "\uD83D\uDD14 Notifications",
                                 notifNonLues > 0 ? ` (${notifNonLues} non lue${notifNonLues > 1 ? "s" : ""})` : ""),
-                            React.createElement("button", { onClick: () => setNotifOpen(false), style: { background: "none", border: "none", color: "#aaa", fontSize: 16, cursor: "pointer", padding: 0 } }, "\u2715")),
+                            React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12 } },
+                                notifNonLues > 0 && React.createElement("button", { onClick: () => setNotifLus(l => { const next = { ...l }; notifications.forEach(n => { next[n.key] = true; }); return next; }), style: { background: "none", border: "none", color: RED, fontWeight: 700, fontSize: 10.5, cursor: "pointer", padding: 0, whiteSpace: "nowrap" } }, "Tout marquer comme lu"),
+                                React.createElement("button", { onClick: () => setNotifOpen(false), style: { background: "none", border: "none", color: "#aaa", fontSize: 16, cursor: "pointer", padding: 0 } }, "\u2715"))),
                         notifications.length === 0 && React.createElement("div", { style: { padding: "30px 16px", textAlign: "center", color: "#ccc", fontSize: 12 } },
                             React.createElement("div", { style: { fontSize: 26, marginBottom: 6 } }, "\uD83D\uDCED"),
                             "Aucune notification pour l'instant.",
                             NOTIF_QUOTIDIEN.date == null && React.createElement("div", { style: { marginTop: 6, fontSize: 11 } }, "1\u00E8re v\u00E9rification automatique pr\u00E9vue demain matin 8h30 (Leboncoin, statuts rayon, actualit\u00E9).")),
+                        (() => {
+                            const lbcNotifs = notifications.filter(n => n.cat === "lbc");
+                            const toutesVues = lbcNotifs.length > 0 && lbcNotifs.every(n => notifLus[n.key]);
+                            return toutesVues && React.createElement("div", { style: { padding: "9px 16px", background: "#ECFDF5", color: "#059669", fontSize: 11, fontWeight: 700, borderBottom: "1px solid #F0F0F0" } },
+                                "\u2705 Toutes les annonces Leboncoin du jour ont \u00E9t\u00E9 vues (",
+                                lbcNotifs.length,
+                                ")");
+                        })(),
                         React.createElement("div", { style: { display: "flex", flexDirection: "column" } }, notifications.map(n => {
                             const lue = !!notifLus[n.key];
                             const ouverte = notifDeplie === n.key;
@@ -7198,7 +7215,7 @@ function App() {
                                 React.createElement(Pagination, { page: sPageClamped, setPage: setFournStockPage, total: stockFiltered.length }))));
                 })(),
                 React.createElement("div", { style: { textAlign: "center", fontSize: 10.5, color: "#bbb", marginTop: 22, paddingTop: 14, borderTop: "1px solid #E5E7EB" } },
-                    React.createElement("div", null, tab === "fournisseurs" ? `Dernière mise à jour Fournisseurs : ${DERNIERE_MAJ_FOURNISSEURS}` : `Dernière mise à jour : ${DERNIERE_MAJ_APP}`),
+                    React.createElement("div", null, tab === "fournisseurs" ? `Dernière mise à jour Fournisseurs : ${DERNIERE_MAJ_FOURNISSEURS}` : tab === "priorites" ? `Dernière mise à jour : ${LBC_DERNIERE_MAJ ? LBC_DERNIERE_MAJ.split(" ")[0] : DERNIERE_MAJ_PRIORITES}` : `Dernière mise à jour : ${DERNIERE_MAJ_APP}`),
                     React.createElement("div", { style: { marginTop: 3 } },
                         "\u00A9 ",
                         new Date().getFullYear(),

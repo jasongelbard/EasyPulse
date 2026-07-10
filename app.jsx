@@ -1,5 +1,5 @@
-const {useState, useRef, useEffect} = React;
-const {PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid, Legend, ReferenceLine, ComposedChart, LabelList} = Recharts;
+const {useState,useRef,useEffect}=React;
+const {PieChart,Pie,Cell,BarChart,Bar,XAxis,YAxis,Tooltip,ResponsiveContainer,LineChart,Line,CartesianGrid,Legend,ReferenceLine,ComposedChart,LabelList}=Recharts;
 
 // ── COULEURS ──────────────────────────────────────────────────────────────────
 const RED = "#E8001C", RED2 = "#FF1A35", WHITE = "#FFFFFF";
@@ -14,14 +14,22 @@ const CHART_COLORS = ["#E8001C","#1428A0","#FF6900","#4285F4","#5C2D91","#CF0A2C
 
 // Date de la dernière modification apportée au code/à l'affichage de l'application (à mettre à jour manuellement
 // à chaque changement, sur le même principe que les dates ajoutées en commentaire ailleurs dans ce fichier).
-// Affichée en pied de page de TOUS les onglets sauf Fournisseurs (demande manager 10/07), ce n'est pas la
-// date des données (cf. sections Ventes/Stock pour ça).
+// Affichée en pied de page de TOUS les onglets sauf Fournisseurs et Achats prioritaires (qui ont chacun leur
+// propre date, cf. DERNIERE_MAJ_FOURNISSEURS et DERNIERE_MAJ_PRIORITES ci-dessous), ce n'est pas la date des
+// données (cf. sections Ventes/Stock pour ça).
 const DERNIERE_MAJ_APP = "08/07/2026";
 
 // Date de la dernière mise à jour spécifique à l'onglet Fournisseurs (ciblage stock 3 fournisseurs, etc.),
 // distincte de DERNIERE_MAJ_APP ci-dessus (demande manager 10/07 : "pour fournisseurs la date de la dernière
 // maj que tu as fais"). À mettre à jour manuellement à chaque changement touchant spécifiquement cet onglet.
 const DERNIERE_MAJ_FOURNISSEURS = "10/07/2026";
+
+// Date de repli pour l'onglet Achats prioritaires (demande manager 10/07 : "le 10 doit être affiché sur achats
+// prioritaires, et le reste au 08 de la dernière actualisation"), utilisée UNIQUEMENT tant que LBC_DERNIERE_MAJ
+// vaut null (aucun scan Leboncoin réel encore déployé sur le site en ligne). Dès que le scan automatique aura
+// tourné avec de vraies données, LBC_DERNIERE_MAJ prend le relais et cette constante n'est plus affichée.
+// À mettre à jour manuellement à chaque changement touchant spécifiquement cet onglet, comme pour Fournisseurs.
+const DERNIERE_MAJ_PRIORITES = "10/07/2026";
 
 // ── STOCK RÉEL — 124 articles (08/07/2026) · scores rentabilité · durées en rayon
 // ⚠️ 02/07 : rebuild complet à partir des vrais exports EasyCash (Liste_des_produits_en_stock,
@@ -4941,15 +4949,30 @@ function App() {
               {notifNonLues>0&&<span style={{position:"absolute",top:-3,right:-3,background:"#FFFFFF",color:RED,borderRadius:20,minWidth:17,height:17,fontSize:10,fontWeight:900,display:"flex",alignItems:"center",justifyContent:"center",padding:"0 3px",boxShadow:"0 1px 4px rgba(0,0,0,0.3)"}}>{notifNonLues}</span>}
             </button>
             {notifOpen&&<div style={{position:"absolute",top:46,right:0,width:360,maxHeight:460,overflowY:"auto",background:WHITE,borderRadius:14,boxShadow:"0 10px 40px rgba(0,0,0,0.25)",zIndex:200,color:"#1A1A1A"}}>
-              <div style={{padding:"14px 16px",borderBottom:"1px solid #F0F0F0",fontWeight:800,fontSize:13,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+              <div style={{padding:"14px 16px",borderBottom:"1px solid #F0F0F0",fontWeight:800,fontSize:13,display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
                 <span>🔔 Notifications{notifNonLues>0?` (${notifNonLues} non lue${notifNonLues>1?"s":""})`:""}</span>
-                <button onClick={()=>setNotifOpen(false)} style={{background:"none",border:"none",color:"#aaa",fontSize:16,cursor:"pointer",padding:0}}>✕</button>
+                <div style={{display:"flex",alignItems:"center",gap:12}}>
+                  {/* Ajouté 10/07 (retour manager : "en gros dans les notifications de la cloche un bouton pour
+                      dire qu'on a vu toutes les notifs") : marque TOUTES les notifications comme lues en un
+                      clic, plutôt que de devoir cliquer une par une. Ne s'affiche que s'il en reste des non
+                      lues. Les résumés dépliés/repliés individuellement ne sont pas affectés. */}
+                  {notifNonLues>0&&<button onClick={()=>setNotifLus(l=>{const next={...l};notifications.forEach(n=>{next[n.key]=true;});return next;})} style={{background:"none",border:"none",color:RED,fontWeight:700,fontSize:10.5,cursor:"pointer",padding:0,whiteSpace:"nowrap"}}>Tout marquer comme lu</button>}
+                  <button onClick={()=>setNotifOpen(false)} style={{background:"none",border:"none",color:"#aaa",fontSize:16,cursor:"pointer",padding:0}}>✕</button>
+                </div>
               </div>
               {notifications.length===0&&<div style={{padding:"30px 16px",textAlign:"center",color:"#ccc",fontSize:12}}>
                 <div style={{fontSize:26,marginBottom:6}}>📭</div>
                 Aucune notification pour l'instant.
                 {NOTIF_QUOTIDIEN.date==null&&<div style={{marginTop:6,fontSize:11}}>1ère vérification automatique prévue demain matin 8h30 (Leboncoin, statuts rayon, actualité).</div>}
               </div>}
+              {/* Ajouté 10/07 (demande manager : "rajoute un truc pour dire qu'on a vu toutes les annonces") :
+                  confirmation dès que TOUTES les annonces Leboncoin du jour ont été cliquées/lues, pour ne pas
+                  laisser deviner s'il en reste à parcourir. */}
+              {(() => {
+                const lbcNotifs = notifications.filter(n => n.cat === "lbc");
+                const toutesVues = lbcNotifs.length > 0 && lbcNotifs.every(n => notifLus[n.key]);
+                return toutesVues && <div style={{padding:"9px 16px",background:"#ECFDF5",color:"#059669",fontSize:11,fontWeight:700,borderBottom:"1px solid #F0F0F0"}}>✅ Toutes les annonces Leboncoin du jour ont été vues ({lbcNotifs.length})</div>;
+              })()}
               <div style={{display:"flex",flexDirection:"column"}}>
                 {/* Refait 10/07 (retour manager : "je veux un vrai résumé, tu cliques dessus ça donne le
                     détail" + "quand je clique sur une notification... 9 ça vient 8") : le clic sur la ligne
@@ -7273,9 +7296,18 @@ function App() {
         {/* Pied de page commun à tous les onglets (demande manager 10/07) : date de dernière mise à jour
             (Fournisseurs a sa propre date, distincte du reste de l'appli, cf. DERNIERE_MAJ_FOURNISSEURS plus
             haut dans le fichier) + copyright discret. Placé une seule fois ici plutôt que dupliqué dans
-            chaque bloc d'onglet, puisque tous les onglets partagent ce même conteneur. */}
+            chaque bloc d'onglet, puisque tous les onglets partagent ce même conteneur.
+            Cas particulier "priorites" (ajouté 10/07, demande manager : "il faudrait que chaque jour la date
+            change pour bien dire que ça a été mis à jour au bon jour") : contrairement aux autres onglets dont
+            la date est fixe (mise à jour manuelle par mes soins), cet onglet contient les annonces Leboncoin
+            scannées automatiquement chaque matin à 8h30 -> on affiche donc ici la vraie date de ce scan
+            (LBC_DERNIERE_MAJ, écrasée chaque jour par la tâche planifiée) plutôt que la date fixe de l'appli.
+            pour que ça avance vraiment tout seul jour après jour. Tant que LBC_DERNIERE_MAJ vaut null (aucun
+            scan n'a encore été déployé sur le site en ligne), on retombe sur DERNIERE_MAJ_PRIORITES (date fixe
+            propre à cet onglet, distincte de DERNIERE_MAJ_APP utilisée par les autres onglets), pour ne pas
+            laisser de trou. */}
         <div style={{textAlign:"center",fontSize:10.5,color:"#bbb",marginTop:22,paddingTop:14,borderTop:"1px solid #E5E7EB"}}>
-          <div>{tab==="fournisseurs"?`Dernière mise à jour Fournisseurs : ${DERNIERE_MAJ_FOURNISSEURS}`:`Dernière mise à jour : ${DERNIERE_MAJ_APP}`}</div>
+          <div>{tab==="fournisseurs"?`Dernière mise à jour Fournisseurs : ${DERNIERE_MAJ_FOURNISSEURS}`:tab==="priorites"?`Dernière mise à jour : ${LBC_DERNIERE_MAJ?LBC_DERNIERE_MAJ.split(" ")[0]:DERNIERE_MAJ_PRIORITES}`:`Dernière mise à jour : ${DERNIERE_MAJ_APP}`}</div>
           <div style={{marginTop:3}}>© {new Date().getFullYear()} Gelbard Jason</div>
         </div>
 
