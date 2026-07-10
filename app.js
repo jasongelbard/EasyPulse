@@ -14,8 +14,13 @@ const BRAND_C = { APPLE: "#1D1D1F", SAMSUNG: "#1428A0", XIAOMI: "#FF6900", OPPO:
 const CHART_COLORS = ["#E8001C", "#1428A0", "#FF6900", "#4285F4", "#5C2D91", "#CF0A2C", "#C8102E", "#1C1C1C", "#888888"];
 // Date de la dernière modification apportée au code/à l'affichage de l'application (à mettre à jour manuellement
 // à chaque changement, sur le même principe que les dates ajoutées en commentaire ailleurs dans ce fichier).
-// Affichée tout en bas du Dashboard, ce n'est pas la date des données (cf. sections Ventes/Stock pour ça).
+// Affichée en pied de page de TOUS les onglets sauf Fournisseurs (demande manager 10/07), ce n'est pas la
+// date des données (cf. sections Ventes/Stock pour ça).
 const DERNIERE_MAJ_APP = "08/07/2026";
+// Date de la dernière mise à jour spécifique à l'onglet Fournisseurs (ciblage stock 3 fournisseurs, etc.),
+// distincte de DERNIERE_MAJ_APP ci-dessus (demande manager 10/07 : "pour fournisseurs la date de la dernière
+// maj que tu as fais"). À mettre à jour manuellement à chaque changement touchant spécifiquement cet onglet.
+const DERNIERE_MAJ_FOURNISSEURS = "10/07/2026";
 // ── STOCK RÉEL — 124 articles (08/07/2026) · scores rentabilité · durées en rayon
 // ⚠️ 02/07 : rebuild complet à partir des vrais exports EasyCash (Liste_des_produits_en_stock,
 // Liste_des_produits_vendus, Liste_des_retours, Recapitulatif — période 10/12/2025 → 01/07/2026).
@@ -3352,7 +3357,7 @@ const ROTATION_PAR_MODELE = Object.entries(DELAI_VENTE_PAR_MODELE).map(([cle, d]
 //      jour seule à chaque nouvel export reçu par le manager) — PAS un "nouveau depuis hier", juste les
 //      dernières grosses ventes connues à ce jour.
 //   2) NOTIF_QUOTIDIEN : LE cœur de la demande "MAJ tous les matins sans rien demander". Calculé côté
-//      SERVEUR par la tâche planifiée quotidienne (8h), PAS côté navigateur — parce que le manager veut que
+//      SERVEUR par la tâche planifiée quotidienne (8h30), PAS côté navigateur — parce que le manager veut que
 //      ça tombe chaque matin automatiquement, même s'il n'ouvre pas l'app ce jour-là (une notification
 //      calculée seulement à l'ouverture ne serait pas "automatique tous les matins"). Contient les
 //      changements de statut durée en rayon (comparaison avec la veille, via
@@ -3364,7 +3369,7 @@ const ROTATION_PAR_MODELE = Object.entries(DELAI_VENTE_PAR_MODELE).map(([cle, d]
 //      calculée par la même tâche planifiée via recherche web, PAS un calcul à partir de nos propres données.
 // Les 4 sont "aussi fraîches que le dernier fichier reçu" : cette page est un fichier unique sans serveur,
 // donc pas de connexion live — l'automatisation vient de la tâche planifiée qui renvoie un fichier à jour
-// chaque matin à 8h (et un message de notification/email en parallèle), pas d'un rafraîchissement dans le
+// chaque matin à 8h30 (et un message de notification/email en parallèle), pas d'un rafraîchissement dans le
 // navigateur pendant que la page reste ouverte.
 const SEUIL_GROSSE_VENTE = 300; // € — seuil affiché à l'utilisateur (pas un chiffre caché) : une vente ≥ ce montant déclenche une notification "grosse vente"
 const NOTIF_GROSSES_VENTES = HISTORIQUE_VENDUS
@@ -3381,7 +3386,7 @@ let NOTIF_QUOTIDIEN = {
     ],
 };
 // ── ANNONCES LEBONCOIN — alimenté par la tâche planifiée quotidienne "Veille Leboncoin quotidienne - Orange
-// 84100" (8h chaque matin, zone Orange 84100 STRICTEMENT ~30km — liste blanche de communes autorisées dans
+// 84100" (8h30 chaque matin, zone Orange 84100 STRICTEMENT ~30km — liste blanche de communes autorisées dans
 // /home/claude/output/leboncoin_watch_config.json, le filtre "30km" natif de Leboncoin n'étant pas fiable à
 // 100% seul). Cf. ce même fichier pour la méthode complète : gamme manquante prioritaire + nos modèles à
 // forte rotation, marge indicative jamais comptée sans vérifier l'état déclaré par le vendeur. Vide tant que
@@ -3749,13 +3754,17 @@ const PLATFORMS = [
 ];
 // ── COMPOSANTS ────────────────────────────────────────────────────────────────
 // Logomark EasyCash (le vrai : silhouette en cœur formée de deux chevrons pointant vers le bas) + vrai slogan.
+// Logo affiché en en-tête de l'APPLICATION elle-même (pas l'étiquette de prix physique du magasin, qui a
+// son propre rendu séparé dans labelHTML et garde bien "EASYCASH", la vraie marque du magasin). Corrigé 10/07
+// (demande manager : "même le nom de l'appli c'est pas EasyCash mais EasyPulse") : le logiciel s'appelle
+// EasyPulse, EasyCash reste le nom du magasin/de l'activité qu'il sert à gérer.
 function Logo() {
     return (React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10 } },
         React.createElement("svg", { width: "30", height: "27", viewBox: "0 0 100 90" },
             React.createElement("path", { d: "M50 90 L10 45 L30 10 L50 30 L70 10 L90 45 Z", fill: WHITE })),
         React.createElement("div", null,
-            React.createElement("div", { style: { fontWeight: 900, fontSize: 19, color: WHITE, letterSpacing: "0.5px", lineHeight: 1 } }, "EASYCASH"),
-            React.createElement("div", { style: { fontSize: 9, color: "rgba(255,255,255,0.7)", letterSpacing: "1.5px", textTransform: "uppercase" } }, "L'occasion de changer"))));
+            React.createElement("div", { style: { fontWeight: 900, fontSize: 19, color: WHITE, letterSpacing: "0.5px", lineHeight: 1 } }, "EASYPULSE"),
+            React.createElement("div", { style: { fontSize: 9, color: "rgba(255,255,255,0.7)", letterSpacing: "1.5px", textTransform: "uppercase" } }, "Gestion EasyCash"))));
 }
 // Ombre à deux couches (contact + ambiante) au lieu d'une seule ombre plate — rendu plus soigné/"pro",
 // standard sur les dashboards SaaS premium (ajouté 03/07, demande manager : "rend l'appli plus pro").
@@ -4904,7 +4913,7 @@ function App() {
                         notifications.length === 0 && React.createElement("div", { style: { padding: "30px 16px", textAlign: "center", color: "#ccc", fontSize: 12 } },
                             React.createElement("div", { style: { fontSize: 26, marginBottom: 6 } }, "\uD83D\uDCED"),
                             "Aucune notification pour l'instant.",
-                            NOTIF_QUOTIDIEN.date == null && React.createElement("div", { style: { marginTop: 6, fontSize: 11 } }, "1\u00E8re v\u00E9rification automatique pr\u00E9vue demain matin 8h (Leboncoin, statuts rayon, actualit\u00E9).")),
+                            NOTIF_QUOTIDIEN.date == null && React.createElement("div", { style: { marginTop: 6, fontSize: 11 } }, "1\u00E8re v\u00E9rification automatique pr\u00E9vue demain matin 8h30 (Leboncoin, statuts rayon, actualit\u00E9).")),
                         React.createElement("div", { style: { display: "flex", flexDirection: "column" } }, notifications.map(n => React.createElement("div", { key: n.key, style: { padding: "11px 16px", borderBottom: "1px solid #F5F5F5", display: "flex", gap: 10, alignItems: "flex-start" } },
                             React.createElement("span", { style: { fontSize: 16, flexShrink: 0 } }, n.icon),
                             React.createElement("div", { style: { minWidth: 0 } },
@@ -4995,6 +5004,11 @@ function App() {
                                 p.resolu && React.createElement("span", { style: { fontSize: 10, color: "#059669", fontWeight: 700 } },
                                     "\u2713 v\u00E9rifi\u00E9 par l'\u00E9quipe ",
                                     React.createElement("button", { onClick: () => setResolutions(r => { const c = { ...r }; delete c[p.gc]; return c; }), style: { background: "none", border: "none", color: "#888", textDecoration: "underline", cursor: "pointer", fontSize: 10, marginLeft: 4 } }, "annuler"))),
+                            p.prixVente != null &&
+                                React.createElement("div", { style: { fontSize: 15, fontWeight: 900, color: p.situation === "EN_STOCK" ? "#059669" : "#888", marginBottom: 8 } },
+                                    p.situation === "EN_STOCK" ? "Prix de vente actuel : " : "Vendu à : ",
+                                    p.prixVente,
+                                    "\u20AC"),
                             p.situation === "VENDU" &&
                                 React.createElement("div", { style: { background: "#DC2626", color: WHITE, borderRadius: 8, padding: "7px 10px", fontSize: 12, fontWeight: 800, marginBottom: 8 } },
                                     "\uD83D\uDD34 D\u00C9J\u00C0 VENDU",
@@ -5327,10 +5341,7 @@ function App() {
                                         prochain.seuil)),
                                 React.createElement("div", { style: { height: 8, background: "rgba(0,0,0,0.08)", borderRadius: 6, overflow: "hidden" } },
                                     React.createElement("div", { style: { height: "100%", width: `${Math.min(100, Math.round(nb / prochain.seuil * 100))}%`, borderRadius: 6, background: palier.color, transition: "width .6s" } }))));
-                    })(),
-                    React.createElement("div", { style: { textAlign: "center", fontSize: 11, color: "#aaa", marginTop: 18 } },
-                        "Derni\u00E8re mise \u00E0 jour de l'application : ",
-                        DERNIERE_MAJ_APP)),
+                    })()),
                 tab === "ventes" && React.createElement("div", null,
                     React.createElement("div", { className: "grid-4", style: { marginBottom: 16 } },
                         React.createElement(KPI, { small: true, icon: "\uD83D\uDED2", label: "Ventes r\u00E9elles", value: VENTES_BRUTES, sub: "T\u00E9l\u00E9phones \u00B7 transactions qty > 0 uniquement", color: RED }),
@@ -6024,9 +6035,8 @@ function App() {
                             React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 4 } },
                                 React.createElement(SectionTitle, { color: "#FF6B35" }, "\uD83D\uDD17 Annonces Leboncoin du jour \u00B7 Orange 84100 (~30km)"),
                                 React.createElement("span", { style: { fontSize: 10.5, color: "#aaa" } }, LBC_DERNIERE_MAJ ? `Mise à jour : ${LBC_DERNIERE_MAJ}` : "Pas encore mise à jour")),
-                            React.createElement("div", { style: { fontSize: 11, color: "#888", marginBottom: 12 } }, "Scan automatique quotidien (t\u00E2che planifi\u00E9e 8h) sur nos r\u00E9f\u00E9rences de gamme manquante et nos mod\u00E8les \u00E0 forte rotation. Marge indicative = notre prix cible/moyen \u2212 prix de l'annonce, bas\u00E9e sur l'\u00E9tat d\u00E9clar\u00E9 par le vendeur (jamais v\u00E9rifi\u00E9 physiquement) \u2014 \u00E0 confirmer avant tout achat. Leboncoin n'a pas d'API officielle, couverture non garantie exhaustive."),
                             LBC_DEALS.length === 0
-                                ? React.createElement("div", { style: { padding: "20px 0", textAlign: "center", color: "#ccc", fontSize: 12 } }, LBC_DERNIERE_MAJ ? "Aucune annonce retenue lors du dernier scan." : "1er scan automatique prévu demain matin 8h.")
+                                ? React.createElement("div", { style: { padding: "20px 0", textAlign: "center", color: "#ccc", fontSize: 12 } }, LBC_DERNIERE_MAJ ? "Aucune annonce retenue lors du dernier scan." : "1er scan automatique prévu demain matin 8h30.")
                                 : React.createElement("div", { className: "grid-c2", style: { gap: 14 } }, ["gamme", "rotation"].map(cat => React.createElement("div", { key: cat },
                                     React.createElement("div", { style: { fontSize: 11, fontWeight: 800, color: cat === "gamme" ? "#7C3AED" : "#0891B2", textTransform: "uppercase", letterSpacing: "0.4px", marginBottom: 8 } }, cat === "gamme" ? "🧩 Gamme manquante" : "🔄 Nos modèles à forte rotation"),
                                     React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6 } },
@@ -7132,7 +7142,13 @@ function App() {
                                         React.createElement("div", { style: { fontSize: 30, marginBottom: 6 } }, "\uD83D\uDCED"),
                                         "Aucune r\u00E9f\u00E9rence trouv\u00E9e")),
                                 React.createElement(Pagination, { page: sPageClamped, setPage: setFournStockPage, total: stockFiltered.length }))));
-                })()))));
+                })(),
+                React.createElement("div", { style: { textAlign: "center", fontSize: 10.5, color: "#bbb", marginTop: 22, paddingTop: 14, borderTop: "1px solid #E5E7EB" } },
+                    React.createElement("div", null, tab === "fournisseurs" ? `Dernière mise à jour Fournisseurs : ${DERNIERE_MAJ_FOURNISSEURS}` : `Dernière mise à jour : ${DERNIERE_MAJ_APP}`),
+                    React.createElement("div", { style: { marginTop: 3 } },
+                        "\u00A9 ",
+                        new Date().getFullYear(),
+                        " Gelbard Jason"))))));
 }
 
 // ── Chargement des données du jour (notifications / Leboncoin / actualité) ──

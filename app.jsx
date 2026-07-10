@@ -14,8 +14,14 @@ const CHART_COLORS = ["#E8001C","#1428A0","#FF6900","#4285F4","#5C2D91","#CF0A2C
 
 // Date de la dernière modification apportée au code/à l'affichage de l'application (à mettre à jour manuellement
 // à chaque changement, sur le même principe que les dates ajoutées en commentaire ailleurs dans ce fichier).
-// Affichée tout en bas du Dashboard, ce n'est pas la date des données (cf. sections Ventes/Stock pour ça).
+// Affichée en pied de page de TOUS les onglets sauf Fournisseurs (demande manager 10/07), ce n'est pas la
+// date des données (cf. sections Ventes/Stock pour ça).
 const DERNIERE_MAJ_APP = "08/07/2026";
+
+// Date de la dernière mise à jour spécifique à l'onglet Fournisseurs (ciblage stock 3 fournisseurs, etc.),
+// distincte de DERNIERE_MAJ_APP ci-dessus (demande manager 10/07 : "pour fournisseurs la date de la dernière
+// maj que tu as fais"). À mettre à jour manuellement à chaque changement touchant spécifiquement cet onglet.
+const DERNIERE_MAJ_FOURNISSEURS = "10/07/2026";
 
 // ── STOCK RÉEL — 124 articles (08/07/2026) · scores rentabilité · durées en rayon
 // ⚠️ 02/07 : rebuild complet à partir des vrais exports EasyCash (Liste_des_produits_en_stock,
@@ -3333,7 +3339,7 @@ const ROTATION_PAR_MODELE = Object.entries(DELAI_VENTE_PAR_MODELE).map(([cle, d]
 //      jour seule à chaque nouvel export reçu par le manager) — PAS un "nouveau depuis hier", juste les
 //      dernières grosses ventes connues à ce jour.
 //   2) NOTIF_QUOTIDIEN : LE cœur de la demande "MAJ tous les matins sans rien demander". Calculé côté
-//      SERVEUR par la tâche planifiée quotidienne (8h), PAS côté navigateur — parce que le manager veut que
+//      SERVEUR par la tâche planifiée quotidienne (8h30), PAS côté navigateur — parce que le manager veut que
 //      ça tombe chaque matin automatiquement, même s'il n'ouvre pas l'app ce jour-là (une notification
 //      calculée seulement à l'ouverture ne serait pas "automatique tous les matins"). Contient les
 //      changements de statut durée en rayon (comparaison avec la veille, via
@@ -3345,7 +3351,7 @@ const ROTATION_PAR_MODELE = Object.entries(DELAI_VENTE_PAR_MODELE).map(([cle, d]
 //      calculée par la même tâche planifiée via recherche web, PAS un calcul à partir de nos propres données.
 // Les 4 sont "aussi fraîches que le dernier fichier reçu" : cette page est un fichier unique sans serveur,
 // donc pas de connexion live — l'automatisation vient de la tâche planifiée qui renvoie un fichier à jour
-// chaque matin à 8h (et un message de notification/email en parallèle), pas d'un rafraîchissement dans le
+// chaque matin à 8h30 (et un message de notification/email en parallèle), pas d'un rafraîchissement dans le
 // navigateur pendant que la page reste ouverte.
 const SEUIL_GROSSE_VENTE = 300; // € — seuil affiché à l'utilisateur (pas un chiffre caché) : une vente ≥ ce montant déclenche une notification "grosse vente"
 const NOTIF_GROSSES_VENTES = HISTORIQUE_VENDUS
@@ -3364,7 +3370,7 @@ let NOTIF_QUOTIDIEN = {
 };
 
 // ── ANNONCES LEBONCOIN — alimenté par la tâche planifiée quotidienne "Veille Leboncoin quotidienne - Orange
-// 84100" (8h chaque matin, zone Orange 84100 STRICTEMENT ~30km — liste blanche de communes autorisées dans
+// 84100" (8h30 chaque matin, zone Orange 84100 STRICTEMENT ~30km — liste blanche de communes autorisées dans
 // /home/claude/output/leboncoin_watch_config.json, le filtre "30km" natif de Leboncoin n'étant pas fiable à
 // 100% seul). Cf. ce même fichier pour la méthode complète : gamme manquante prioritaire + nos modèles à
 // forte rotation, marge indicative jamais comptée sans vérifier l'état déclaré par le vendeur. Vide tant que
@@ -3752,6 +3758,10 @@ const PLATFORMS = [
 
 // ── COMPOSANTS ────────────────────────────────────────────────────────────────
 // Logomark EasyCash (le vrai : silhouette en cœur formée de deux chevrons pointant vers le bas) + vrai slogan.
+// Logo affiché en en-tête de l'APPLICATION elle-même (pas l'étiquette de prix physique du magasin, qui a
+// son propre rendu séparé dans labelHTML et garde bien "EASYCASH", la vraie marque du magasin). Corrigé 10/07
+// (demande manager : "même le nom de l'appli c'est pas EasyCash mais EasyPulse") : le logiciel s'appelle
+// EasyPulse, EasyCash reste le nom du magasin/de l'activité qu'il sert à gérer.
 function Logo() {
   return (
     <div style={{display:"flex",alignItems:"center",gap:10}}>
@@ -3759,8 +3769,8 @@ function Logo() {
         <path d="M50 90 L10 45 L30 10 L50 30 L70 10 L90 45 Z" fill={WHITE}/>
       </svg>
       <div>
-        <div style={{fontWeight:900,fontSize:19,color:WHITE,letterSpacing:"0.5px",lineHeight:1}}>EASYCASH</div>
-        <div style={{fontSize:9,color:"rgba(255,255,255,0.7)",letterSpacing:"1.5px",textTransform:"uppercase"}}>L'occasion de changer</div>
+        <div style={{fontWeight:900,fontSize:19,color:WHITE,letterSpacing:"0.5px",lineHeight:1}}>EASYPULSE</div>
+        <div style={{fontSize:9,color:"rgba(255,255,255,0.7)",letterSpacing:"1.5px",textTransform:"uppercase"}}>Gestion EasyCash</div>
       </div>
     </div>
   );
@@ -4901,7 +4911,7 @@ function App() {
               {notifications.length===0&&<div style={{padding:"30px 16px",textAlign:"center",color:"#ccc",fontSize:12}}>
                 <div style={{fontSize:26,marginBottom:6}}>📭</div>
                 Aucune notification pour l'instant.
-                {NOTIF_QUOTIDIEN.date==null&&<div style={{marginTop:6,fontSize:11}}>1ère vérification automatique prévue demain matin 8h (Leboncoin, statuts rayon, actualité).</div>}
+                {NOTIF_QUOTIDIEN.date==null&&<div style={{marginTop:6,fontSize:11}}>1ère vérification automatique prévue demain matin 8h30 (Leboncoin, statuts rayon, actualité).</div>}
               </div>}
               <div style={{display:"flex",flexDirection:"column"}}>
                 {notifications.map(n=><div key={n.key} style={{padding:"11px 16px",borderBottom:"1px solid #F5F5F5",display:"flex",gap:10,alignItems:"flex-start"}}>
@@ -4982,6 +4992,15 @@ function App() {
                 <div style={{fontWeight:800,fontSize:13,letterSpacing:"0.2px"}}>{p.ref}</div>
                 {p.resolu&&<span style={{fontSize:10,color:"#059669",fontWeight:700}}>✓ vérifié par l'équipe <button onClick={()=>setResolutions(r=>{const c={...r};delete c[p.gc];return c;})} style={{background:"none",border:"none",color:"#888",textDecoration:"underline",cursor:"pointer",fontSize:10,marginLeft:4}}>annuler</button></span>}
               </div>
+              {/* Prix de vente ajouté 10/07 (demande manager : "je veux aussi quand on utilise caisse rapide
+                  le prix de vente actuel du produit en magasin"). Distingue le prix ACTUEL (encore en stock,
+                  donc encore à vendre à ce prix) du prix auquel l'unité a été VENDUE (historique, ne peut plus
+                  changer) pour ne pas laisser croire qu'un article déjà vendu est encore à ce prix en rayon. */}
+              {p.prixVente!=null&&
+                <div style={{fontSize:15,fontWeight:900,color:p.situation==="EN_STOCK"?"#059669":"#888",marginBottom:8}}>
+                  {p.situation==="EN_STOCK"?"Prix de vente actuel : ":"Vendu à : "}{p.prixVente}€
+                </div>
+              }
               {p.situation==="VENDU"&&
                 <div style={{background:"#DC2626",color:WHITE,borderRadius:8,padding:"7px 10px",fontSize:12,fontWeight:800,marginBottom:8}}>🔴 DÉJÀ VENDU{p.venduLe?` le ${p.venduLe}`:""} · cette unité n'est plus en stock, ne pas revendre</div>
               }
@@ -5331,7 +5350,6 @@ function App() {
             </Card>;
           })()}
 
-          <div style={{textAlign:"center",fontSize:11,color:"#aaa",marginTop:18}}>Dernière mise à jour de l'application : {DERNIERE_MAJ_APP}</div>
         </div>}
 
         {/* ══════════════════ VENTES ══════════════════ */}
@@ -6096,7 +6114,7 @@ function App() {
             </div>
 
             {/* Annonces Leboncoin du jour (ajouté 10/07, demande manager "quitte à mettre dans les achats
-                prioritaires les liens leboncoin") — alimenté par la tâche planifiée quotidienne (8h, zone
+                prioritaires les liens leboncoin") — alimenté par la tâche planifiée quotidienne (8h30, zone
                 Orange 84100 stricte ~30km). Mêmes données que la cloche de notifications, présentées ici en
                 liste complète plutôt qu'en aperçu. */}
             <Card style={{borderLeft:"5px solid #FF6B35",marginBottom:16}}>
@@ -6104,9 +6122,8 @@ function App() {
                 <SectionTitle color="#FF6B35">🔗 Annonces Leboncoin du jour · Orange 84100 (~30km)</SectionTitle>
                 <span style={{fontSize:10.5,color:"#aaa"}}>{LBC_DERNIERE_MAJ?`Mise à jour : ${LBC_DERNIERE_MAJ}`:"Pas encore mise à jour"}</span>
               </div>
-              <div style={{fontSize:11,color:"#888",marginBottom:12}}>Scan automatique quotidien (tâche planifiée 8h) sur nos références de gamme manquante et nos modèles à forte rotation. Marge indicative = notre prix cible/moyen − prix de l'annonce, basée sur l'état déclaré par le vendeur (jamais vérifié physiquement) — à confirmer avant tout achat. Leboncoin n'a pas d'API officielle, couverture non garantie exhaustive.</div>
               {LBC_DEALS.length===0
-                ? <div style={{padding:"20px 0",textAlign:"center",color:"#ccc",fontSize:12}}>{LBC_DERNIERE_MAJ?"Aucune annonce retenue lors du dernier scan.":"1er scan automatique prévu demain matin 8h."}</div>
+                ? <div style={{padding:"20px 0",textAlign:"center",color:"#ccc",fontSize:12}}>{LBC_DERNIERE_MAJ?"Aucune annonce retenue lors du dernier scan.":"1er scan automatique prévu demain matin 8h30."}</div>
                 : <div className="grid-c2" style={{gap:14}}>
                   {["gamme","rotation"].map(cat=><div key={cat}>
                     <div style={{fontSize:11,fontWeight:800,color:cat==="gamme"?"#7C3AED":"#0891B2",textTransform:"uppercase",letterSpacing:"0.4px",marginBottom:8}}>{cat==="gamme"?"🧩 Gamme manquante":"🔄 Nos modèles à forte rotation"}</div>
@@ -7197,6 +7214,15 @@ function App() {
             </>}
           </div>;
         })()}
+
+        {/* Pied de page commun à tous les onglets (demande manager 10/07) : date de dernière mise à jour
+            (Fournisseurs a sa propre date, distincte du reste de l'appli, cf. DERNIERE_MAJ_FOURNISSEURS plus
+            haut dans le fichier) + copyright discret. Placé une seule fois ici plutôt que dupliqué dans
+            chaque bloc d'onglet, puisque tous les onglets partagent ce même conteneur. */}
+        <div style={{textAlign:"center",fontSize:10.5,color:"#bbb",marginTop:22,paddingTop:14,borderTop:"1px solid #E5E7EB"}}>
+          <div>{tab==="fournisseurs"?`Dernière mise à jour Fournisseurs : ${DERNIERE_MAJ_FOURNISSEURS}`:`Dernière mise à jour : ${DERNIERE_MAJ_APP}`}</div>
+          <div style={{marginTop:3}}>© {new Date().getFullYear()} Gelbard Jason</div>
+        </div>
 
       </div>
       </main>

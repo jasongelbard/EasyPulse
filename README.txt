@@ -1,4 +1,4 @@
-EasyPulce - version web (export statique) - mise a jour du 10/07/2026
+EasyPulse - version web (export statique) - mise a jour du 10/07/2026
 =======================================================================
 
 Contenu de ce dossier
