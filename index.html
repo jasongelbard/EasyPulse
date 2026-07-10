@@ -19,7 +19,10 @@
 <!-- React 18 + ReactDOM 18 (UMD) -->
 <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
 <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
-<!-- Recharts (UMD) - nécessite React/ReactDOM déjà chargés ci-dessus -->
+<!-- prop-types : dépendance requise par le build UMD de Recharts, doit être chargée AVANT Recharts.
+     Oubli initial qui bloquait le rendu de la page (window.Recharts restait undefined). -->
+<script src="https://unpkg.com/prop-types/prop-types.min.js" crossorigin></script>
+<!-- Recharts (UMD) - nécessite React/ReactDOM/prop-types déjà chargés ci-dessus -->
 <script src="https://unpkg.com/recharts@2/umd/Recharts.js" crossorigin></script>
 
 <!-- Application EasyPulce compilée (voir app.jsx pour la source éditable) -->
