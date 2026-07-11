@@ -1,10 +1,207 @@
 {
   "notifQuotidien": {
-    "date": null,
-    "rienASignaler": true,
-    "changements": []
+    "date": "11/07/2026 07:50",
+    "rienASignaler": false,
+    "changements": [
+      {
+        "gc": "197606268727",
+        "ref": "APPLE IPHONE 11 NOIR 64 GO",
+        "brand": "APPLE",
+        "jours": 15,
+        "avant": "OK",
+        "apres": "ANTICIPATION",
+        "label": "anticipation"
+      },
+      {
+        "gc": "197606268728",
+        "ref": "APPLE IPHONE XS MAX GRIS SIDERAL 256 GO",
+        "brand": "APPLE",
+        "jours": 15,
+        "avant": "OK",
+        "apres": "ANTICIPATION",
+        "label": "anticipation"
+      },
+      {
+        "gc": "197606268816",
+        "ref": "XIAOMI REDMI NOTE 14 PRO 5G NOIR 256 GO",
+        "brand": "XIAOMI",
+        "jours": 15,
+        "avant": "OK",
+        "apres": "ANTICIPATION",
+        "label": "anticipation"
+      }
+    ]
   },
-  "lbcDerniereMaj": null,
-  "lbcDeals": [],
-  "actuTelephonie": []
+  "lbcDerniereMaj": "11/07/2026 07:50",
+  "lbcDeals": [
+    {
+      "date": "11/07/2026",
+      "categorie": "gamme",
+      "brand": "APPLE",
+      "modele": "IPHONE 11 BLANC 64 GO",
+      "prix": 120,
+      "etat": "État neuf (annoncé par le vendeur)",
+      "ville": "Loriol-du-Comtat",
+      "margeIndicative": 39.99,
+      "url": "https://www.leboncoin.fr/ad/telephones_objets_connectes/3230808237"
+    },
+    {
+      "date": "11/07/2026",
+      "categorie": "rotation",
+      "brand": "APPLE",
+      "modele": "IPHONE 13",
+      "prix": 250,
+      "etat": "Comme neuf",
+      "ville": "Lapalud",
+      "margeIndicative": 34.92,
+      "url": "https://www.leboncoin.fr/ad/telephones_objets_connectes/3230883519"
+    },
+    {
+      "date": "11/07/2026",
+      "categorie": "rotation",
+      "brand": "APPLE",
+      "modele": "IPHONE 11",
+      "prix": 150,
+      "etat": "Très bon état",
+      "ville": "Orange",
+      "margeIndicative": 18.11,
+      "url": "https://www.leboncoin.fr/ad/telephones_objets_connectes/3225929668"
+    },
+    {
+      "date": "11/07/2026",
+      "categorie": "rotation",
+      "brand": "APPLE",
+      "modele": "IPHONE 11",
+      "prix": 130,
+      "etat": "Bon état (reconditionné)",
+      "ville": "Orange",
+      "margeIndicative": 38.11,
+      "url": "https://www.leboncoin.fr/ad/telephones_objets_connectes/3228038939"
+    },
+    {
+      "date": "11/07/2026",
+      "categorie": "rotation",
+      "brand": "APPLE",
+      "modele": "IPHONE 11",
+      "prix": 140,
+      "etat": "État neuf (annoncé par le vendeur)",
+      "ville": "Loriol-du-Comtat",
+      "margeIndicative": 28.11,
+      "url": "https://www.leboncoin.fr/ad/telephones_objets_connectes/3230695433"
+    },
+    {
+      "date": "11/07/2026",
+      "categorie": "rotation",
+      "brand": "APPLE",
+      "modele": "IPHONE 12",
+      "prix": 175,
+      "etat": "Très bon état (comme neuf, batterie 86%)",
+      "ville": "Le Pontet",
+      "margeIndicative": 37.49,
+      "url": "https://www.leboncoin.fr/ad/telephones_objets_connectes/3228146610"
+    },
+    {
+      "date": "11/07/2026",
+      "categorie": "rotation",
+      "brand": "APPLE",
+      "modele": "IPHONE 12",
+      "prix": 165,
+      "etat": "Très bon état (batterie 77%)",
+      "ville": "Le Pontet",
+      "margeIndicative": 47.49,
+      "url": "https://www.leboncoin.fr/ad/telephones_objets_connectes/3225824084"
+    },
+    {
+      "date": "11/07/2026",
+      "categorie": "rotation",
+      "brand": "APPLE",
+      "modele": "IPHONE 12",
+      "prix": 165,
+      "etat": "Très bon état",
+      "ville": "Le Pontet",
+      "margeIndicative": 47.49,
+      "url": "https://www.leboncoin.fr/ad/telephones_objets_connectes/3228144558"
+    },
+    {
+      "date": "11/07/2026",
+      "categorie": "rotation",
+      "brand": "APPLE",
+      "modele": "IPHONE 14",
+      "prix": 380,
+      "etat": "Très bon état",
+      "ville": "Camaret-sur-Aygues",
+      "margeIndicative": null,
+      "url": "https://www.leboncoin.fr/ad/telephones_objets_connectes/3224090180"
+    },
+    {
+      "date": "11/07/2026",
+      "categorie": "rotation",
+      "brand": "APPLE",
+      "modele": "IPHONE SE (2020)",
+      "prix": 95,
+      "etat": "Très bon/excellent état (annoncé par le vendeur)",
+      "ville": "Sablet",
+      "margeIndicative": null,
+      "url": "https://www.leboncoin.fr/ad/telephones_objets_connectes/3230058542"
+    },
+    {
+      "date": "11/07/2026",
+      "categorie": "rotation",
+      "brand": "APPLE",
+      "modele": "IPHONE SE (2020)",
+      "prix": 115,
+      "etat": "Très bon état",
+      "ville": "Entraigues-sur-la-Sorgue",
+      "margeIndicative": null,
+      "url": "https://www.leboncoin.fr/ad/telephones_objets_connectes/3208007580"
+    },
+    {
+      "date": "11/07/2026",
+      "categorie": "rotation",
+      "brand": "APPLE",
+      "modele": "IPHONE SE",
+      "prix": 70,
+      "etat": "Bon état (petit défaut esthétique signalé, batterie 87%)",
+      "ville": "Orange",
+      "margeIndicative": null,
+      "url": "https://www.leboncoin.fr/ad/telephones_objets_connectes/3085783503"
+    },
+    {
+      "date": "11/07/2026",
+      "categorie": "rotation",
+      "brand": "SAMSUNG",
+      "modele": "GALAXY S21",
+      "prix": 200,
+      "etat": "Très bon état",
+      "ville": "Le Pontet",
+      "margeIndicative": null,
+      "url": "https://www.leboncoin.fr/ad/telephones_objets_connectes/3119938090"
+    }
+  ],
+  "actuTelephonie": [
+    {
+      "date": "08/07/2026",
+      "titre": "Samsung confirme le Galaxy Unpacked du 22 juillet 2026",
+      "resume": "Invitations officielles envoyées pour l'évènement 'A New Shape Unfolds' : Galaxy Z Fold 8, Z Fold 8 Ultra et Z Flip 8 attendus, avant la sortie du premier iPhone pliable d'Apple.",
+      "url": "https://news.samsung.com/global/invitation-galaxy-unpacked-july-2026-a-new-shape-unfolds"
+    },
+    {
+      "date": "09/07/2026",
+      "titre": "Galaxy Z Fold 8 : lancement commercial visé dès août 2026",
+      "resume": "Samsung viserait une commercialisation du Z Fold 8 dès août, dans une course pour devancer le foldable d'Apple.",
+      "url": "https://www.forbes.com/sites/davidphelan/2026/07/08/galaxy-z-fold-8-release-date-samsung-event-confirmation-targets-august-launch/"
+    },
+    {
+      "date": "10/07/2026",
+      "titre": "Livraisons mondiales de smartphones : recul de 12 à 14% attendu en 2026",
+      "resume": "Plusieurs analystes (IDC, Counterpoint) confirment un recul historique des expéditions en 2026, lié à la crise des puces mémoire, ce qui pourrait renchérir le neuf et soutenir la demande d'occasion/reconditionné.",
+      "url": "https://www.technobaboy.com/2026/07/10/smartphone-shipments-shrink-12-in-2026-says-report/"
+    },
+    {
+      "date": "07/07/2026",
+      "titre": "Google corrige le bug de bootloop sur Pixel 6 à 10",
+      "resume": "Mise à jour Android/Pixel de juillet corrigeant un problème de redémarrage en boucle affectant plusieurs générations de Pixel.",
+      "url": "https://www.phonearena.com/news/pixel-july-2026-update-fixes-bootloop_id181704"
+    }
+  ]
 }
